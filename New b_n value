@@ -46,7 +46,7 @@
     "\n",
     "#opens the txt file and reads each column before putting them in a list\n",
     "\n",
-    "dat = open(\"/Users/florencemcdougall/Desktop/DU_Research/M110_red_data.txt\")\n",
+    "dat = open(\"/Users/florencemcdougall/Desktop/M110_red_data.txt\")\n",
     "linesdat = dat.readlines()\n",
     "dat_column_number = [1,2,3,4,5]\n",
     "resultdat=[]\n",
