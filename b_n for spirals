@@ -11,7 +11,7 @@ import os
 
 #opens the txt file and reads each column before putting them in a list
 
-dat = open("/Users/angus/OneDrive/Documents/DU_Research/RLI/Astro Image Data/M81 data/M81_blue_data")
+dat = open("/Users/angus/OneDrive/Documents/DU_Research/RLI/Astro Image Data/NGC300 data/NGC300_blue_data")
 linesdat = dat.readlines()
 dat_column_number = [1,2,3,4,5]
 resultdat=[]
@@ -21,13 +21,13 @@ for y in dat_column_number:
 dat.close()
 
 #extracting each column and putting them into their own array as integers rather than strings
-bgrnd = (1237.62 + 1228.41 + 1313.25 + 1257.17 + 1250.18)/5 #background count (surface brightness)
+bgrnd = (1409.81 + 1423.86 + 1440.03 + 1461.62 + 1415.63)/5 #background count (surface brightness)
 count_sum = np.array(resultdat[0:30]).astype(float) # no units just a number (number of photons)
 count_sum_err = np.array(resultdat[30:60]).astype(float)
-area = np.array(resultdat[60:90]).astype(float) # arcsec^2
-surf_bri = np.array(resultdat[90:120]).astype(float) # count/arcsec^2
+area = np.array(resultdat[61:90]).astype(float) # arcsec^2
+surf_bri = np.array(resultdat[91:120]).astype(float) # count/arcsec^2
 surf_bri_nobgrnd = surf_bri - bgrnd
-surf_bri_err = np.array(resultdat[120:150]).astype(float) # count/arcsec^2
+surf_bri_err = np.array(resultdat[121:150]).astype(float) # count/arcsec^2
 sum_area = []
 for i in range(1,len(area)+1):
     sum_area.append(sum(area[0:i]))
@@ -44,60 +44,21 @@ print(radius)
 
 # Initial parameters for fit
 
-n = 4 # params[0] - sersic index
+n = 1 # params[0] - sersic index
 I_0 = hf_lght_int # params[1] - intensity at half light radius (count/arcsec^2)
-R_e = 25 # params[2] - half light radius (arcsec)
+R_e = 40 # params[2] - half light radius (arcsec)
 
 initial_params = np.array([n, I_0, R_e]).astype(float)
 
 #########################################################
 # error calc for the background
-avg_backgrnd = np.sqrt(0.661952**2 + 0.66039**2 + 0.681566**2 + 0.666652**2 + 0.665101**2)/5
+avg_backgrnd = np.sqrt(0.706111**2 + 0.710347**2 + 0.712184**2 + 0.718968**2 + 0.708292**2)/5
 #avg_back_grnd_err = 1.2533 * avg_backgrnd/np.sqrt(5) # taking the median std deviation due to elimination of outliers
 print(avg_backgrnd)
 print(surf_bri_err)
 
 surf_bri_err_tot = np.sqrt(surf_bri_err**2 + avg_backgrnd**2)
 print(surf_bri_err_tot)
-
-#M81 - Background counts and errors
-#RED
-#surface brightenss = 3347.94+3452.77+3438.31+3398.78+3402.7
-#errors = 1.08809**2+1.10466**2+1.1015**2+1.09615**2+1.09896**2
-
-#BLUE
-#Surf bri = 1237.62 + 1228.41 + 1313.25 + 1257.17 + 1250.18
-#errors = 0.661952**2 + 0.66039**2 + 0.681566**2 + 0.666652**2 + 0.665101**2
-
-#M87 - Background counts and errors
-#RED
-#surface brightenss = 4521.67+4554.5+4627.8+4617.44+4550.18
-#errors = 0.794174**2+0.79756**2+0.803497**2+0.802371**2+0.797069**2
-
-#BLUE
-#surface brightness = 11039.4+10852.9+10981.2+10825.5+10806.4
-#errors = 
-
-#M105
-#surface brightness = 4393.07+4408.57+4427.53+4401.3+4471.16
-#errors = 1.24631**2+1.24963**2+1.25231**2+1.24703**2+1.25915**2
-
-#M110
-#surface brightness = 4362.93+5622.81+5282.77+4560.6+5628.14
-#errors = 1.24213**2+1.40886**2+1.36903**2+1.26928**2+1.41054**2
-
-#NGC2683
-#surface brightness = 1525.74
-#errors = 5*0.371203**2 (only value, can redo later)
-
-#NGC2903
-#surf bri = 4135.04 + 4195.02 + 4179.1 + 4142.5 + 4180.14
-#errors = 1.20924**2 + 1.21798**2 + 1.21654**2 + 1.2099**2 + 1.2099**2
-
-#def test_function(x): # this is just to put in values and has no optimisation (Surface brightness form of equation)
-#    b_n = 1.678
-#    c_n = (2.5/np.log(10))*b_n
-#    return np.asarray(np.log(4170.67) + c_n*((x/np.params[2])**(1/4)-1), dtype=float)
 
 def test_intensity_func(x, *params): # Intensity form of the sersic equation
     n_test = 4
@@ -106,36 +67,10 @@ def test_intensity_func(x, *params): # Intensity form of the sersic equation
     b_n = (1.9992*n_test-0.3271)
     return np.asarray(I_0_test*np.exp(-b_n*((x/R_e_test)**(1/n_test)-1)), dtype=float)
 
-#def model_function(x, *params): # Surface brightness of the sersic equation (Og form)
-#    b_n = (1.9992*params[0]-0.3271)
-#    c_n = (2.5/np.log(10))*b_n
-#    return np.asarray(params[1] + c_n*((x/np.log(4.2203))**(1/params[0])-1), dtype=float)
-    #return params[1]*np.exp(-b_n*((x/4.2203)**(1/params[0])-1))
-    #params[0] - sersic index (n)
-    #params[1] - surface brightness at half light radius (mu_e) (I_0)
-    #params[2] - half light radius (r_e)
-    # We can change this so there are constants for params[0] (4170.67) and params[2] (4.2203) if we want but I think this should still work.
-
-#def model_function_2(x, *params): # sruface brightness of the sersic equation (Edited form)
-#    b_n = (1.9992*params[0]-0.3271)
-#    c_n = (2.5/np.log(10))*b_n
-#    return np.asarray(params[1] - c_n*((x/params[2])**(1/params[0])-1), dtype=float)
-
 def intensity_func(x, *params): # Intensity form of the sersic equation
     b_n = 1.678
     return np.asarray(params[1]*np.exp(-b_n*((x/params[2])**(1/params[0])-1)), dtype=float)
-
-# Initial guess for fit parameters
-
-#initial_values = np.array([4, #param[0] - sersic index
-#                           np.log(4170.67), #param[1] - surface brightness at half light radius
-#                           ]) 
-##print(type(initial_values[0]))
-#
-#initial_values_2 = np.array([4, #param[0] - sersic index
-#                           np.log(4170.67), #param[1] - surface brightness at half light radius
-#                           np.log(4.2203) #params[2] - half light radius
-#                           ]) 
+ 
 
 initial_values_int = np.array([n, #params[0] - sersic index
                            I_0, #params[1] - intensity at half light radius (count/arcsec^2)
