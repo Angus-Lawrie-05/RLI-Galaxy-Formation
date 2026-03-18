@@ -1,0 +1,165 @@
+	
+import scipy.optimize
+import pandas
+import numpy as np
+#from astropy.modeling.models import Sersic1D
+import matplotlib.pyplot as plt
+import pandas as pd
+import scipy.stats
+import os
+#import photoutils
+#Data exctraction from txt file
+
+#opens the txt file and reads each column before putting them in a list
+
+dat = open("/Users/angus/OneDrive/Documents/DU_Research/RLI/Astro Image Data/M87 data/M87_red_data_new.txt")
+linesdat = dat.readlines()
+dat_column_number = [1,2,3,4,5]
+resultdat=[]
+for y in dat_column_number:
+    for x in range(0,30):
+        resultdat.append(linesdat[x].split()[y]) #split function reads each word on a line as a different object (can specify what separates each object)
+dat.close()
+
+#extracting each column and putting them into their own array as integers rather than strings
+bgrnd = (4521.67+4554.5+4627.8+4617.44+4550.18)/5 #background count (surface brightness)
+count_sum = np.array(resultdat[0:30]).astype(float) # no units just a number (number of photons)
+count_sum_err = np.array(resultdat[30:60]).astype(float)
+area = np.array(resultdat[60:90]).astype(float) # arcsec^2
+surf_bri = np.array(resultdat[90:120]).astype(float) # count/arcsec^2
+surf_bri_nobgrnd = surf_bri - bgrnd
+surf_bri_err = np.array(resultdat[120:150]).astype(float) # count/arcsec^2
+sum_area = []
+for i in range(1,len(area)+1):
+    sum_area.append(sum(area[0:i]))
+sum_area = np.array(sum_area) # summing all previous areas of the annuli
+radius = np.sqrt(sum_area/np.pi) # using an average radius calculated from the area of each ellipse and approximating it to a circle (an average radius)
+
+print(surf_bri_nobgrnd)
+hf_lght_int = surf_bri_nobgrnd[0] - (surf_bri_nobgrnd[0] - surf_bri_nobgrnd[-1])/2
+print(hf_lght_int)
+print(radius)
+
+########################################################
+
+# Initial parameters for fit
+
+n = 4 # params[0] - sersic index
+I_b = surf_bri_nobgrnd[2] # params[1] - intensity at break radius (count/arcsec^2)
+R_e = 40 # params[2] - half light radius total (arcsec)
+R_b = 10 # params[3] - break point radius (arcsec)
+alpha = 100 # params[4] - transition sharpness (from core curve to outer curve)
+gamma = 0.01 # params[5] - core power index
+
+########################################################
+
+initial_params = np.array([n, I_b, R_e, R_b, alpha, gamma]).astype(float)
+
+# error calc for the background
+avg_backgrnd = np.sqrt(0.794174**2+0.79756**2+0.803497**2+0.802371**2+0.797069**2)/5
+#avg_back_grnd_err = 1.2533 * avg_backgrnd/np.sqrt(5) # taking the median std deviation due to elimination of outliers
+print(avg_backgrnd)
+print(surf_bri_err)
+
+surf_bri_err_tot = np.sqrt(surf_bri_err**2 + avg_backgrnd**2)
+print(surf_bri_err_tot)
+
+def test_intensity_func(x, *params): # Intensity form of the sersic equation
+    #n = 4 # params[0] - sersic index
+    #I_b = surf_bri_nobgrnd[6] # params[1] - intensity at break radius (count/arcsec^2)
+    #R_e = 90 # params[2] - half light radius total (arcsec)
+    #R_b = 60 # params[3] - break point radius (arcsec)
+    #alpha = 1000 # params[4] - transition sharpness (from core curve to outer curve)
+    #gamma = 1 # params[5] - core power index
+    b = (1.9992*n-0.3271)
+    I_prime = I_b*2**(-gamma/alpha)*np.exp(b*(2**(1/(alpha*n))*(R_b/R_e))**(1/n))
+    return np.asarray(I_prime * (1 + (R_b/x)**alpha)**(gamma/alpha) * np.exp(-b * ((x**alpha + R_b**alpha) / R_e**alpha)**(1/(n * alpha))), dtype=float)
+
+def intensity_func(x, *params): # Intensity form of the sersic equation
+    b = (1.9992*params[0]-0.3271)
+    I_prime = params[1]*2**(-params[5]/params[4])*np.exp(b*2**(1/(params[4]*params[0]))*(params[3]/params[2])**(1/params[0]))
+    return np.asarray(I_prime * (1 + (params[3]/x)**params[4])**(params[5]/params[4]) * np.exp(-b * ((x**params[4] + params[3]**params[4]) / params[2]**params[4])**(1/(params[0] * params[4]))), dtype=float)
+
+
+initial_values_int = np.array([n, I_b, R_e, R_b, alpha, gamma]) 
+
+
+popt3, cov3 = scipy.optimize.curve_fit(intensity_func, # function to fit
+                                     radius, # x data
+                                     surf_bri_nobgrnd, # y data
+                                     sigma = surf_bri_err_tot, # array of error bars for the fit
+                                     absolute_sigma=True, # errors bars DO represent 1 std error
+                                     p0=initial_values_int, # starting point for fit
+                                     check_finite=True, # raise ValueError if NaN encountered (don't allow errors to pass)
+                                     maxfev = 100000) 
+
+def chi_squared(model_params, model, x_data, y_data, y_err):
+    return np.sum(((y_data - model(x_data, *model_params))/y_err)**2) # Note the `*model_params' here!
+
+print('Chi Sqrd values')
+chi_squared_min3 = chi_squared(popt3, intensity_func, radius, surf_bri_nobgrnd, surf_bri_err_tot)
+print('chi^2_min = {}'.format(chi_squared_min3))
+
+degrees_of_freedom3 = radius.size - popt3.size
+print('reduced chi^2 = {}'.format(chi_squared_min3/degrees_of_freedom3))
+print('P(chi^2_min, DoF) = {}'.format(scipy.stats.chi2.sf(chi_squared_min3, degrees_of_freedom3)))
+
+popt_errs3 = np.sqrt(np.diag(cov3))
+
+for i, (val, err) in enumerate(zip(popt3, popt_errs3)):
+    print('optimised parameter[{}] = ({} +/- {}) units'.format(i, val, err))
+
+f, (ax) = plt.subplots(2, 1, figsize=(12,8), gridspec_kw = {'height_ratios': [2,1]})
+f.subplots_adjust(hspace=0)
+
+#ax[0].scatter(radius,surf_bri)
+#ax[0].set_ylabel('ln(count) (surface brightness)')
+#ax[0].set_xlabel('ln(radius) (avg radius, ln(arcsec))')
+
+ax[0].errorbar(radius, 
+            surf_bri_nobgrnd,
+            yerr = surf_bri_err_tot,
+            label = 'data',
+            marker = 'x',
+            linestyle = 'None',
+            color = 'b')
+
+ax[0].set_ylabel('Surface Brightness (count/arcsec^2)')
+ax[1].set_ylabel('normalised residuals')
+ax[1].set_xlabel('radius (avg radius, arcsec)')
+
+#smooth_x = np.linspace(radius[0], radius[-1], 30) # more points, over range of data
+smooth_x_int = np.linspace(radius[0], radius[-1], 100)
+
+#ax[0].plot(smooth_x, 
+#         model_function(smooth_x , *popt),
+#        color = 'r',
+#        label = 'og equ')
+#
+#ax[0].plot(smooth_x,
+#        model_function_2(smooth_x, *popt2),
+#        color = 'g',
+#        label = 'edited equ')
+#
+#
+#ax[0].plot(smooth_x_int,
+#           test_intensity_func(smooth_x_int, *initial_params),
+#           color = 'k',
+#           label = 'intial parameters')
+
+ax[0].plot(smooth_x_int,
+           intensity_func(smooth_x_int, *popt3),
+           color = 'r',
+           label = 'optimised fit')
+
+
+ax[0].legend()
+
+ax[1].plot(smooth_x_int, np.zeros(100), linestyle = '--', color = 'k')
+diffs3 = (intensity_func(radius , *popt3) - surf_bri_nobgrnd)/surf_bri_err_tot
+ax[1].scatter(radius, 
+              diffs3, 
+              color = 'b', 
+              marker='x')
+
+plt.show()
