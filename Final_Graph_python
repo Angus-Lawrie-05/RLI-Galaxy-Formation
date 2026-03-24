@@ -1,0 +1,65 @@
+import matplotlib.pyplot as plt
+import numpy as np
+
+
+
+
+colour_spi = [2.3903, 2.046, 1.96488, 0.52, 0.84, 1.23]
+colour_elli = [ 0.177, -0.27, 1.62, 1.71, 1.4, 1.0163]
+colour_core = [ -0.27, 1.62, 1.71, 1.4, 1.0163]
+sersic_spi = [4.0794, 0.677247, 0.9118, 0.693741376, 0.709296127, 0.671645721]
+sersic_elli = [1.090579, 1.263979, 0.734599932, 1.093910368, 1.505170573, 1.718772799]
+sersic_core = [1.729435324, 3.80500254, 4.879524387, 3.955199283, 2.837561771]
+
+colour_spi_err = [0.0150, 0.410, 0.00736, 0.141421356, 0.042426407, 0.141421356]
+colour_elli_err = [0.594, 1.53, 0.141421356, 0.141421356, 0.0026, 0.0500049]
+colour_core_err = [1.53, 0.141421356, 0.141421356, 0.0026, 0.0500049]
+sersic_spi_err = [0.0358, 0.000150, 0.0462, 0.000258546, 0.000370844, 0.000176041]
+sersic_elli_err = [0.000340, 0.000475, 0.000377564, 0.000562318, 0.000892473, 0.000688634]
+sersic_core_err = [0.002449849, 0.100300146, 1.319400098, 0.027227269, 0.005325547]
+
+
+f, (ax) = plt.subplots(1, 1, figsize=(12,8))
+
+fs = 25
+
+ax.errorbar(sersic_spi, 
+            colour_spi,
+            xerr = sersic_spi_err,
+            yerr = colour_spi_err,
+            label = 'spiral',
+            marker = 'x',
+            linestyle = 'None',
+            color = 'b',
+            capsize = 5,
+            markersize = 12)
+
+ax.errorbar(sersic_elli, 
+            colour_elli,
+            xerr = sersic_elli_err,
+            yerr = colour_elli_err,
+            label = 'elliptical',
+            marker = '^',
+            linestyle = 'None',
+            color = 'r',
+            capsize = 5)
+
+ax.errorbar(sersic_core, 
+            colour_core,
+            xerr = sersic_core_err,
+            yerr = colour_core_err,
+            label = 'core fitted elliptical',
+            marker = 'o',
+            linestyle = 'None',
+            color = 'g',
+            capsize = 5)
+
+ax.set_ylabel('Colour ($M_B - M_R$)',
+              fontsize = fs)
+ax.set_xlabel('Sersic Index',
+              fontsize = fs)
+ax.minorticks_on()
+ax.set_ylim(-0.6,)
+ax.legend(loc = 'lower right', fontsize = 20)
+
+plt.show()

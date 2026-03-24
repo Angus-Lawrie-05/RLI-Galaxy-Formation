@@ -12,7 +12,7 @@ import os
 
 #opens the txt file and reads each column before putting them in a list
 
-dat = open("/Users/angus/OneDrive/Documents/DU_Research/RLI/Astro Image Data/M105 data/M105_blue_data.txt")
+dat = open("/Users/angus/OneDrive/Documents/DU_Research/RLI/Astro Image Data/NGC1399 data/NGC1399_red_data")
 linesdat = dat.readlines()
 dat_column_number = [1,2,3,4,5]
 resultdat=[]
@@ -22,7 +22,7 @@ for y in dat_column_number:
 dat.close()
 
 #extracting each column and putting them into their own array as integers rather than strings
-bgrnd = (4393.07+4408.57+4427.53+4401.3+4471.16)/5 #background count (surface brightness)
+bgrnd = (1484.21 + 1576.55 + 1559.59 + 1672.94 + 1537.88)/5 #background count (surface brightness)
 count_sum = np.array(resultdat[0:30]).astype(float) # no units just a number (number of photons)
 count_sum_err = np.array(resultdat[30:60]).astype(float)
 area = np.array(resultdat[60:90]).astype(float) # arcsec^2
@@ -44,20 +44,20 @@ print(radius)
 
 # Initial parameters for fit
 
-n = 4 # params[0] - sersic index
-I_b = surf_bri_nobgrnd[5] # params[1] - intensity at break radius (count/arcsec^2)
-R_e = 50 # params[2] - half light radius total (arcsec)
-R_b = 30 # params[3] - break point radius (arcsec)
-alpha = 100 # params[4] - transition sharpness (from core curve to outer curve)
-gamma = 0.01 # params[5] - core power index
-R_es = 10 # params[6] - half light radius core only (R_b/2 ish)
+n = 3.8 # params[0] - sersic index
+I_b = surf_bri_nobgrnd[4] # params[1] - intensity at break radius (count/arcsec^2)
+R_e = 90 # params[2] - half light radius total (arcsec)
+R_b = 68 # params[3] - break point radius (arcsec)
+alpha = 4.66 # params[4] - transition sharpness (from core curve to outer curve)
+gamma = -0.008 # params[5] - core power index
+R_es = 6.5 # params[6] - half light radius core only (R_b/2 ish)
 
 ########################################################
 
 initial_params = np.array([n, I_b, R_e, R_b, alpha, gamma, R_es]).astype(float)
 
 # error calc for the background
-avg_backgrnd = np.sqrt(1.24631**2+1.24963**2+1.25231**2+1.24703**2+1.25915**2)/5
+avg_backgrnd = np.sqrt(0.727066**2 + 0.748903**2 + 0.744864**2 + 0.771459**2 + 0.739663**2)/5
 #avg_back_grnd_err = 1.2533 * avg_backgrnd/np.sqrt(5) # taking the median std deviation due to elimination of outliers
 print(avg_backgrnd)
 print(surf_bri_err)
@@ -114,6 +114,8 @@ for i, (val, err) in enumerate(zip(popt3, popt_errs3)):
 f, (ax) = plt.subplots(2, 1, figsize=(12,8), gridspec_kw = {'height_ratios': [2,1]})
 f.subplots_adjust(hspace=0)
 
+fs = 17
+
 #ax[0].scatter(radius,surf_bri)
 #ax[0].set_ylabel('ln(count) (surface brightness)')
 #ax[0].set_xlabel('ln(radius) (avg radius, ln(arcsec))')
@@ -126,9 +128,9 @@ ax[0].errorbar(radius,
             linestyle = 'None',
             color = 'b')
 
-ax[0].set_ylabel('Surface Brightness (count/arcsec^2)')
-ax[1].set_ylabel('normalised residuals')
-ax[1].set_xlabel('radius (avg radius, arcsec)')
+ax[0].set_ylabel('Surface Brightness\n($count/arcsec^2$)', fontsize = fs)
+ax[1].set_ylabel('Normalised\nResiduals', fontsize = fs)
+ax[1].set_xlabel('avg Radius ($arcsec$)', fontsize = fs)
 
 #smooth_x = np.linspace(radius[0], radius[-1], 30) # more points, over range of data
 smooth_x_int = np.linspace(radius[0], radius[-1], 100)

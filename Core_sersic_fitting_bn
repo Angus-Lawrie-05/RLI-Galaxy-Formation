@@ -12,7 +12,7 @@ import os
 
 #opens the txt file and reads each column before putting them in a list
 
-dat = open("/Users/angus/OneDrive/Documents/DU_Research/RLI/Astro Image Data/M87 data/M87_red_data_new.txt")
+dat = open("/Users/angus/OneDrive/Documents/DU_Research/RLI/Astro Image Data/NGC3923 data/NGC3923_red_data")
 linesdat = dat.readlines()
 dat_column_number = [1,2,3,4,5]
 resultdat=[]
@@ -22,7 +22,7 @@ for y in dat_column_number:
 dat.close()
 
 #extracting each column and putting them into their own array as integers rather than strings
-bgrnd = (4521.67+4554.5+4627.8+4617.44+4550.18)/5 #background count (surface brightness)
+bgrnd = (1484.21 + 1576.55 + 1559.59 + 1672.94 + 1537.88)/5 #background count (surface brightness)
 count_sum = np.array(resultdat[0:30]).astype(float) # no units just a number (number of photons)
 count_sum_err = np.array(resultdat[30:60]).astype(float)
 area = np.array(resultdat[60:90]).astype(float) # arcsec^2
@@ -45,7 +45,7 @@ print(radius)
 # Initial parameters for fit
 
 n = 4 # params[0] - sersic index
-I_b = surf_bri_nobgrnd[2] # params[1] - intensity at break radius (count/arcsec^2)
+I_b = surf_bri_nobgrnd[4] # params[1] - intensity at break radius (count/arcsec^2)
 R_e = 40 # params[2] - half light radius total (arcsec)
 R_b = 10 # params[3] - break point radius (arcsec)
 alpha = 100 # params[4] - transition sharpness (from core curve to outer curve)
@@ -56,7 +56,7 @@ gamma = 0.01 # params[5] - core power index
 initial_params = np.array([n, I_b, R_e, R_b, alpha, gamma]).astype(float)
 
 # error calc for the background
-avg_backgrnd = np.sqrt(0.794174**2+0.79756**2+0.803497**2+0.802371**2+0.797069**2)/5
+avg_backgrnd = np.sqrt(0.727066**2 + 0.748903**2 + 0.744864**2 + 0.771459**2 + 0.739663**2)/5
 #avg_back_grnd_err = 1.2533 * avg_backgrnd/np.sqrt(5) # taking the median std deviation due to elimination of outliers
 print(avg_backgrnd)
 print(surf_bri_err)
